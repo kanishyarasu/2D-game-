@@ -213,7 +213,37 @@ export class PaddyWorld {
   }
 
   /**
-   * Returns false if (x, y) is inside a blocked obstacle or an unrevealed/unsafe hidden path.
+   * Updates flooded corridor state based on water level and open sluices.
+   * @param {number} waterLevel
+   */
+  updateOverflowState(waterLevel) {
+    const critical = waterLevel >= 80 && this.getOpenSluiceCount() < 2;
+    this.hiddenPaths.forEach((h) => {
+      h.flooded = critical && h.y > 350;
+    });
+  }
+
+  /**
+   * Checks if the player is caught in a critical overflow zone.
+   * @param {{x: number, y: number}} player
+   * @param {number} waterLevel
+   * @returns {boolean}
+   */
+  isPlayerInOverflowZone(player, waterLevel) {
+    if (waterLevel >= 92) {
+      const floodTopY = LOGICAL_HEIGHT - (waterLevel / 100) * 95;
+      if (player.y >= floodTopY - 8) return true;
+    }
+    for (const h of this.hiddenPaths) {
+      if (h.flooded && player.x >= h.x && player.x <= h.x + h.w && Math.abs(player.y - (h.y + h.h)) <= 24) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Returns false if (x, y) is inside a blocked obstacle, flooded, or unrevealed/unsafe hidden path.
    * @param {number} x
    * @param {number} y
    * @returns {boolean}
@@ -221,7 +251,7 @@ export class PaddyWorld {
   isPathPassable(x, y) {
     for (const h of this.hiddenPaths) {
       if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) {
-        if (!h.revealed || !h.safe) return false;
+        if (!h.revealed || !h.safe || h.flooded) return false;
       }
     }
     for (const o of this.obstacles) {
@@ -331,9 +361,15 @@ export class PaddyWorld {
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(166, 221, 240, 0.7)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = waterLevel >= 80 ? '#ef5350' : 'rgba(166, 221, 240, 0.7)';
+    ctx.lineWidth = waterLevel >= 80 ? 3 : 2;
     ctx.stroke();
+
+    if (waterLevel >= 80) {
+      const pulse = 0.12 + Math.abs(Math.sin(elapsedTime * 5)) * 0.14;
+      ctx.fillStyle = `rgba(239, 83, 80, ${pulse})`;
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    }
     ctx.restore();
   }
 
@@ -427,11 +463,11 @@ export class PaddyWorld {
       }
 
       ctx.setLineDash([]);
-      if (h.safe) {
+      if (h.safe && !h.flooded) {
         ctx.fillStyle = 'rgba(76, 175, 80, 0.38)';
         ctx.strokeStyle = '#66bb6a';
       } else {
-        ctx.fillStyle = 'rgba(229, 57, 53, 0.38)';
+        ctx.fillStyle = 'rgba(229, 57, 53, 0.42)';
         ctx.strokeStyle = '#ef5350';
       }
       ctx.lineWidth = 2.5;
@@ -440,10 +476,10 @@ export class PaddyWorld {
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = h.safe ? '#e8f5e9' : '#ffebee';
+      ctx.fillStyle = h.safe && !h.flooded ? '#e8f5e9' : '#ffebee';
       ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(h.safe ? 'SAFE' : 'DANGER', h.x + h.w / 2, h.y + h.h / 2 + 4);
+      ctx.fillText(h.flooded ? 'FLOODED' : h.safe ? 'SAFE' : 'DANGER', h.x + h.w / 2, h.y + h.h / 2 + 4);
     });
     ctx.restore();
   }

@@ -440,10 +440,11 @@ export class Game {
       const openSluices = this.world.getOpenSluiceCount();
       const riseRate = Math.max(0.8, 3.2 - openSluices * 0.8);
       this.waterLevel = Math.min(100, this.waterLevel + riseRate * dt);
-      this.playerStatus = this.waterLevel >= 85 ? 'Overflow Risk!' : openSluices > 0 ? 'Sluices Redirecting' : 'Monsoon Rising';
+      this.world.updateOverflowState(this.waterLevel);
+      this.playerStatus = this.waterLevel >= 80 ? 'Overflow Risk!' : openSluices > 0 ? 'Sluices Redirecting' : 'Monsoon Rising';
       this.updateHUD();
 
-      if (this.waterLevel >= 100) {
+      if (this.waterLevel >= 100 || this.world.isPlayerInOverflowZone(this.player, this.waterLevel)) {
         this.playerStatus = 'Overflow!';
         this.sound.playClick();
         this.setState(GAME_STATES.GAME_OVER);
