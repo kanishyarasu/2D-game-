@@ -9,7 +9,100 @@
 <body>
   <main id="game-container">
     <canvas id="game-canvas" aria-label="Hillside Paddy Sluices"></canvas>
+
+    <div id="ui-overlay">
+      <!-- Main Menu -->
+      <section id="menu-screen" class="menu-panel" aria-label="Main Menu">
+        <header class="menu-header">
+          <span class="menu-badge">Terrace Irrigation Puzzle</span>
+          <h1 class="game-title">Hillside Paddy Sluices</h1>
+          <p class="game-subtitle">Guide mountain spring water across terraced rice fields</p>
+        </header>
+
+        <nav class="menu-actions" aria-label="Main Menu Actions">
+          <button id="btn-play" class="btn btn-primary" type="button">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5v14l11-7z" fill="currentColor" />
+            </svg>
+            <span>Play</span>
+          </button>
+
+          <button id="btn-levels" class="btn btn-secondary" type="button">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z" fill="currentColor" />
+            </svg>
+            <span>Level Selection</span>
+          </button>
+
+          <button id="btn-instructions" class="btn btn-secondary" type="button">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" fill="currentColor" />
+            </svg>
+            <span>Instructions</span>
+          </button>
+
+          <button id="btn-sound" class="btn btn-earth" type="button" aria-pressed="true">
+            <svg id="icon-sound-on" class="btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" fill="currentColor" />
+            </svg>
+            <svg id="icon-sound-off" class="btn-icon hidden" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.796 8.796 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z" fill="currentColor" />
+            </svg>
+            <span id="label-sound">Sound: On</span>
+          </button>
+        </nav>
+      </section>
+
+      <!-- Level Selection Modal -->
+      <section id="level-select-modal" class="modal-card hidden" role="dialog" aria-modal="true" aria-labelledby="level-select-title">
+        <div class="modal-header">
+          <h2 id="level-select-title">Select a Terrace Level</h2>
+          <button id="btn-close-levels" class="btn-icon-only" type="button" aria-label="Close Level Selection">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+        <div id="level-cards-container" class="level-grid"></div>
+      </section>
+
+      <!-- Instructions Modal -->
+      <section id="instructions-modal" class="modal-card hidden" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
+        <div class="modal-header">
+          <h2 id="instructions-title">How to Play</h2>
+          <button id="btn-close-instructions" class="btn-icon-only" type="button" aria-label="Close Instructions">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+        <div class="instructions-body">
+          <div class="instruction-item">
+            <span class="instruction-step">1</span>
+            <div>
+              <h3>Open &amp; Close Sluice Gates</h3>
+              <p>Direct flowing spring water from the upper ridge down through each paddy terrace.</p>
+            </div>
+          </div>
+          <div class="instruction-item">
+            <span class="instruction-step">2</span>
+            <div>
+              <h3>Balance the Water Flow</h3>
+              <p>Fill every terrace to its target level without letting the earthen bunds overflow.</p>
+            </div>
+          </div>
+          <div class="instruction-item">
+            <span class="instruction-step">3</span>
+            <div>
+              <h3>Quick Controls</h3>
+              <p>Press <strong>P</strong> or <strong>Esc</strong> to pause anytime, and <strong>M</strong> to return to the menu.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
+
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
