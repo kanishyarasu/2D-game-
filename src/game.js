@@ -203,6 +203,14 @@ export class Game {
       this.startLevel(0);
     });
 
+    const btnResetProgress = document.getElementById('btn-reset-progress');
+    btnResetProgress?.addEventListener('click', () => {
+      this.sound.playClick();
+      if (window.confirm('Reset all saved scores, stars, and unlocked levels?')) {
+        this.resetProgress();
+      }
+    });
+
     this.renderLevelCards();
   }
 
@@ -701,11 +709,31 @@ export class Game {
     }
 
     this.saveProgress();
+    const btnResetProgress = document.getElementById('btn-reset-progress');
+    btnResetProgress?.addEventListener('click', () => {
+      this.sound.playClick();
+      if (window.confirm('Reset all saved scores, stars, and unlocked levels?')) {
+        this.resetProgress();
+      }
+    });
+
     this.renderLevelCards();
     this.updateHUD();
     this.playerStatus = 'Complete!';
     this.sound.playLevelComplete();
     this.setState(GAME_STATES.LEVEL_COMPLETE);
+  }
+
+  resetProgress() {
+    this.progress = {
+      bestScores: [0, 0, 0],
+      stars: [0, 0, 0],
+      totalScore: 0,
+      unlockedLevelIndex: 0,
+    };
+    this.unlockedLevelIndex = 0;
+    this.saveProgress();
+    this.renderLevelCards();
   }
 
   loadProgress() {
@@ -719,11 +747,13 @@ export class Game {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
+      const bestScores = [0, 1, 2].map((i) => Number(parsed.bestScores?.[i]) || 0);
+      const stars = [0, 1, 2].map((i) => Math.max(0, Math.min(3, Number(parsed.stars?.[i]) || 0)));
       return {
-        bestScores: Array.isArray(parsed.bestScores) ? parsed.bestScores : fallback.bestScores,
-        stars: Array.isArray(parsed.stars) ? parsed.stars : fallback.stars,
-        totalScore: Number(parsed.totalScore) || 0,
-        unlockedLevelIndex: Number(parsed.unlockedLevelIndex) || 0,
+        bestScores,
+        stars,
+        totalScore: bestScores.reduce((sum, s) => sum + s, 0),
+        unlockedLevelIndex: Math.max(0, Math.min(LEVELS.length - 1, Number(parsed.unlockedLevelIndex) || 0)),
       };
     } catch {
       return fallback;
