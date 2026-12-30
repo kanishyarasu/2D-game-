@@ -251,7 +251,7 @@ export class Game {
     if (elScore) elScore.textContent = String(this.score);
     if (elMoves) elMoves.textContent = String(this.moves);
     if (elWaterFill) elWaterFill.style.width = `${Math.max(0, Math.min(100, this.waterLevel))}%`;
-    if (elWaterText) elWaterText.textContent = `${this.waterLevel}%`;
+    if (elWaterText) elWaterText.textContent = `${Math.round(this.waterLevel)}%`;
     if (elGravity) elGravity.textContent = this.gravityDirection;
     if (elWarning) elWarning.textContent = this.gravityWarning;
     if (elStatus) {
@@ -436,6 +436,20 @@ export class Game {
       this.player.update(dt, this.world.terraces, this.world);
       this.world.updateSentries(dt);
 
+      // Monsoon water rise & sluice redirection
+      const openSluices = this.world.getOpenSluiceCount();
+      const riseRate = Math.max(0.8, 3.2 - openSluices * 0.8);
+      this.waterLevel = Math.min(100, this.waterLevel + riseRate * dt);
+      this.playerStatus = this.waterLevel >= 85 ? 'Overflow Risk!' : openSluices > 0 ? 'Sluices Redirecting' : 'Monsoon Rising';
+      this.updateHUD();
+
+      if (this.waterLevel >= 100) {
+        this.playerStatus = 'Overflow!';
+        this.sound.playClick();
+        this.setState(GAME_STATES.GAME_OVER);
+        return;
+      }
+
       if (this.world.checkSentryDetection(this.player)) {
         this.playerStatus = 'Caught!';
         this.sound.playClick();
@@ -554,7 +568,7 @@ export class Game {
       ctx.scale(1 + pulse, 1 - pulse);
       ctx.translate(-LOGICAL_WIDTH / 2, -LOGICAL_HEIGHT / 2);
     }
-    this.world.render(ctx, this.elapsedTime);
+    this.world.render(ctx, this.elapsedTime, this.waterLevel);
     this.player.render(ctx);
     ctx.restore();
   }

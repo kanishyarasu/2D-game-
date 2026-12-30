@@ -283,10 +283,19 @@ export class PaddyWorld {
   }
 
   /**
+   * Returns the number of currently open/aligned sluice gates.
+   * @returns {number}
+   */
+  getOpenSluiceCount() {
+    return this.sluices.filter((s) => s.open).length;
+  }
+
+  /**
    * @param {CanvasRenderingContext2D} ctx
    * @param {number} elapsedTime
+   * @param {number} [waterLevel]
    */
-  render(ctx, elapsedTime) {
+  render(ctx, elapsedTime, waterLevel = 35) {
     ctx.save();
 
     this.renderWaterPaths(ctx, elapsedTime);
@@ -300,7 +309,31 @@ export class PaddyWorld {
     this.renderPeriscopes(ctx);
     this.sentries.forEach((s) => s.render(ctx));
     this.renderExitPoint(ctx, elapsedTime);
+    this.renderMonsoonWater(ctx, elapsedTime, waterLevel);
 
+    ctx.restore();
+  }
+
+  renderMonsoonWater(ctx, elapsedTime, waterLevel) {
+    const maxRise = 95;
+    const baseY = LOGICAL_HEIGHT - (waterLevel / 100) * maxRise;
+    const flowSign = this.gravityIndex === 1 || this.gravityIndex === 2 ? -1 : 1;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(43, 122, 155, 0.42)';
+    ctx.beginPath();
+    ctx.moveTo(0, LOGICAL_HEIGHT);
+    for (let x = 0; x <= LOGICAL_WIDTH; x += 32) {
+      const wave = Math.sin(x * 0.02 + elapsedTime * 3.2 * flowSign) * 5;
+      ctx.lineTo(x, baseY + wave);
+    }
+    ctx.lineTo(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(166, 221, 240, 0.7)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
     ctx.restore();
   }
 
