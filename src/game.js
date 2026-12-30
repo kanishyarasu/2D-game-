@@ -406,6 +406,13 @@ export class Game {
 
       this.player.vx = moveDir * this.player.speed;
       this.player.update(dt, this.world.terraces, this.world);
+      this.world.updateSentries(dt);
+
+      if (this.world.checkSentryDetection(this.player)) {
+        this.playerStatus = 'Caught!';
+        this.sound.playClick();
+        this.setState(GAME_STATES.GAME_OVER);
+      }
     }
   }
 

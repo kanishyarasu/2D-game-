@@ -1,4 +1,5 @@
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from './canvas.js';
+import { Sentry } from './sentry.js';
 
 /**
  * Renders the 2D hillside paddy terrace environment for the active level.
@@ -85,6 +86,12 @@ export class PaddyWorld {
 
     // Designated exit point
     this.exitPoint = { x: 1065, y: 493, w: 54, h: 52 };
+
+    // Patrolling sentries on designated terrace routes (clear of obstacles)
+    this.sentries = [
+      new Sentry({ x: 520, y: 265, minX: 490, maxX: 615, speed: 62, dir: 1, range: 85 }),
+      new Sentry({ x: 760, y: 545, minX: 670, maxX: 980, speed: 74, dir: -1, range: 95 }),
+    ];
 
     this.updatePeriscopeVisibility();
   }
@@ -257,6 +264,14 @@ export class PaddyWorld {
     return tmin >= 0 ? tmin : tmax;
   }
 
+  updateSentries(dt) {
+    this.sentries.forEach((s) => s.update(dt));
+  }
+
+  checkSentryDetection(player) {
+    return this.sentries.some((s) => s.detectsPlayer(player));
+  }
+
   /**
    * @param {CanvasRenderingContext2D} ctx
    * @param {number} elapsedTime
@@ -273,6 +288,7 @@ export class PaddyWorld {
     this.renderObstacles(ctx);
     this.renderPrismStalks(ctx, elapsedTime);
     this.renderPeriscopes(ctx);
+    this.sentries.forEach((s) => s.render(ctx));
     this.renderExitPoint(ctx, elapsedTime);
 
     ctx.restore();
