@@ -509,3 +509,10 @@ body {
   border-radius: 50%;
   background: #7cb342;
 }
+
+.hud-touch-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}

@@ -32,11 +32,15 @@ export class Game {
     this.world = new PaddyWorld(this.currentLevelIndex);
     this.player = new Player();
     this.player.spawnForLevel(this.currentLevelIndex, this.world.terraces);
+    this.keysPressed = new Set();
+    this.touchDir = 0;
 
     this.handleKeyDown = this.onKeyDown.bind(this);
+    this.handleKeyUp = this.onKeyUp.bind(this);
     this.handlePointerDown = this.onPointerDown.bind(this);
 
     window.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('keyup', this.handleKeyUp);
     this.canvasManager.canvas.addEventListener('pointerdown', this.handlePointerDown);
 
     this.setupUI();
@@ -119,6 +123,27 @@ export class Game {
       const enabled = this.sound.toggle();
       this.updateSoundButtons(enabled);
     });
+
+    const touchLeft = document.getElementById('touch-left');
+    const touchRight = document.getElementById('touch-right');
+    const touchRotate = document.getElementById('touch-rotate');
+
+    const bindTouchMove = (el, dir) => {
+      el?.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        this.touchDir = dir;
+      });
+      const stop = () => {
+        if (this.touchDir === dir) this.touchDir = 0;
+      };
+      el?.addEventListener('pointerup', stop);
+      el?.addEventListener('pointercancel', stop);
+      el?.addEventListener('pointerleave', stop);
+    };
+
+    bindTouchMove(touchLeft, -1);
+    bindTouchMove(touchRight, 1);
+    touchRotate?.addEventListener('click', () => this.rotateSelectedPrism());
 
     btnCloseLevels?.addEventListener('click', () => {
       this.sound.playClick();
@@ -296,15 +321,12 @@ export class Game {
     }
 
     if (this.state === GAME_STATES.PLAYING) {
+      this.keysPressed.add(key);
       if (key === 'p' || key === 'escape') {
         this.setState(GAME_STATES.PAUSED);
-      } else if (key === 'tab' || key === 'arrowright' || key === 'd') {
+      } else if (key === 'tab') {
         event.preventDefault();
         this.world.cycleSelectedPrism(1);
-        this.sound.playHover();
-      } else if (key === 'arrowleft' || key === 'a') {
-        event.preventDefault();
-        this.world.cycleSelectedPrism(-1);
         this.sound.playHover();
       } else if (key === 'r' || key === ' ' || key === 'enter') {
         event.preventDefault();
@@ -340,6 +362,10 @@ export class Game {
     }
   }
 
+  onKeyUp(event) {
+    this.keysPressed.delete(event.key.toLowerCase());
+  }
+
   onPointerDown(event) {
     if (this.state === GAME_STATES.PLAYING) {
       const rect = this.canvasManager.canvas.getBoundingClientRect();
@@ -373,7 +399,13 @@ export class Game {
   update(dt) {
     this.elapsedTime += dt;
     if (this.state === GAME_STATES.PLAYING) {
-      this.player.update(dt, this.world.terraces);
+      let moveDir = this.touchDir;
+      if (this.keysPressed.has('arrowleft') || this.keysPressed.has('a')) moveDir -= 1;
+      if (this.keysPressed.has('arrowright') || this.keysPressed.has('d')) moveDir += 1;
+      moveDir = Math.max(-1, Math.min(1, moveDir));
+
+      this.player.vx = moveDir * this.player.speed;
+      this.player.update(dt, this.world.terraces, this.world);
     }
   }
 
@@ -505,6 +537,7 @@ export class Game {
       cancelAnimationFrame(this.rafId);
     }
     window.removeEventListener('keydown', this.handleKeyDown);
+    window.removeEventListener('keyup', this.handleKeyUp);
     this.canvasManager.canvas.removeEventListener('pointerdown', this.handlePointerDown);
   }
 }

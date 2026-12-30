@@ -65,12 +65,24 @@ export class Player {
   }
 
   /**
-   * Updates animation timers and state.
+   * Updates movement, collision detection, and animation timers.
    * @param {number} dt
    * @param {Array<{x: number, y: number, w: number, h: number}>} terraces
+   * @param {import('./world.js').PaddyWorld} [world]
    */
-  update(dt, terraces) {
+  update(dt, terraces, world) {
     this.animTime += dt;
+
+    if (Math.abs(this.vx) > 5) {
+      const nextX = this.x + this.vx * dt;
+      const canPass = !world || world.isPathPassable(nextX, this.y - 12);
+      if (canPass) {
+        this.x = nextX;
+      } else {
+        this.vx = 0;
+      }
+    }
+
     this.state = Math.abs(this.vx) > 5 ? 'walking' : 'idle';
     if (this.vx > 5) this.facing = 1;
     if (this.vx < -5) this.facing = -1;
