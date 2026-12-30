@@ -16,83 +16,141 @@ export class PaddyWorld {
   }
 
   buildLayout(levelIndex) {
-    // Stepped terrace platforms (x, y, w, h)
-    this.terraces = [
-      { x: 90, y: 175, w: 340, h: 34 },
-      { x: 470, y: 265, w: 360, h: 34 },
-      { x: 850, y: 355, w: 340, h: 34 },
-      { x: 160, y: 445, w: 420, h: 34 },
-      { x: 640, y: 545, w: 510, h: 34 },
-    ];
-
-    if (levelIndex === 1) {
-      this.terraces[1].y = 245;
-      this.terraces[2].x = 820;
-    } else if (levelIndex === 2) {
-      this.terraces[0].w = 380;
-      this.terraces[3].w = 460;
+    if (levelIndex === 0) {
+      // Level 1: Introduce prism rotation, periscope vision, and basic navigation
+      this.terraces = [
+        { x: 100, y: 185, w: 360, h: 34 },
+        { x: 490, y: 295, w: 360, h: 34 },
+        { x: 660, y: 495, w: 480, h: 34 },
+      ];
+      this.waterPaths = [
+        { x1: 420, y1: 185, x2: 520, y2: 295 },
+        { x1: 790, y1: 329, x2: 720, y2: 495 },
+      ];
+      this.sluices = [
+        { x: 405, y: 157, w: 30, h: 28, open: true },
+        { x: 775, y: 267, w: 30, h: 28, open: true },
+      ];
+      this.safeCorridors = [
+        { x: 130, y: 165, w: 220, h: 20 },
+        { x: 530, y: 275, w: 220, h: 20 },
+        { x: 710, y: 475, w: 260, h: 20 },
+      ];
+      this.hiddenPaths = [
+        { x: 380, y: 230, w: 110, h: 22, revealed: false, safe: true, flooded: false },
+      ];
+      this.obstacles = [
+        { type: 'boulder', x: 290, y: 162, r: 18 },
+      ];
+      this.prismStalks = [
+        { x: 200, y: 135, h: 50, angle: 0 },
+        { x: 640, y: 245, h: 50, angle: 90 },
+      ];
+      this.periscopes = [
+        { x: 560, y: 257, dir: 1 },
+      ];
+      this.sentries = [];
+      this.exitPoint = { x: 1055, y: 443, w: 54, h: 52 };
+    } else if (levelIndex === 1) {
+      // Level 2: Introduce sentry patrols, gravity shifts, and water challenges
+      this.terraces = [
+        { x: 90, y: 175, w: 340, h: 34 },
+        { x: 460, y: 255, w: 370, h: 34 },
+        { x: 850, y: 350, w: 340, h: 34 },
+        { x: 180, y: 450, w: 420, h: 34 },
+        { x: 640, y: 545, w: 510, h: 34 },
+      ];
+      this.waterPaths = [
+        { x1: 390, y1: 175, x2: 490, y2: 255 },
+        { x1: 790, y1: 255, x2: 880, y2: 350 },
+        { x1: 880, y1: 384, x2: 540, y2: 450 },
+        { x1: 540, y1: 484, x2: 680, y2: 545 },
+      ];
+      this.sluices = [
+        { x: 375, y: 147, w: 30, h: 28, open: true },
+        { x: 775, y: 227, w: 30, h: 28, open: false },
+        { x: 520, y: 422, w: 30, h: 28, open: true },
+      ];
+      this.safeCorridors = [
+        { x: 110, y: 155, w: 220, h: 20 },
+        { x: 500, y: 235, w: 220, h: 20 },
+        { x: 690, y: 525, w: 260, h: 20 },
+      ];
+      this.hiddenPaths = [
+        { x: 340, y: 295, w: 120, h: 22, revealed: false, safe: true, flooded: false },
+        { x: 590, y: 465, w: 90, h: 22, revealed: false, safe: false, flooded: false },
+      ];
+      this.obstacles = [
+        { type: 'boulder', x: 260, y: 152, r: 20 },
+        { type: 'stake', x: 640, y: 223, w: 18, h: 32 },
+        { type: 'boulder', x: 980, y: 327, r: 22 },
+      ];
+      this.prismStalks = [
+        { x: 180, y: 125, h: 50, angle: 0 },
+        { x: 910, y: 300, h: 50, angle: 90 },
+        { x: 420, y: 400, h: 50, angle: 180 },
+      ];
+      this.periscopes = [
+        { x: 560, y: 217, dir: 1 },
+        { x: 760, y: 507, dir: -1 },
+      ];
+      this.sentries = [
+        new Sentry({ x: 520, y: 255, minX: 485, maxX: 610, speed: 60, dir: 1, range: 85 }),
+      ];
+      this.exitPoint = { x: 1065, y: 493, w: 54, h: 52 };
+    } else {
+      // Level 3: Final challenge combining all mechanics with harder puzzles and hazards
+      this.terraces = [
+        { x: 80, y: 165, w: 360, h: 34 },
+        { x: 470, y: 250, w: 350, h: 34 },
+        { x: 840, y: 340, w: 360, h: 34 },
+        { x: 140, y: 440, w: 440, h: 34 },
+        { x: 630, y: 545, w: 530, h: 34 },
+      ];
+      this.waterPaths = [
+        { x1: 400, y1: 165, x2: 500, y2: 250 },
+        { x1: 790, y1: 250, x2: 880, y2: 340 },
+        { x1: 880, y1: 374, x2: 520, y2: 440 },
+        { x1: 520, y1: 474, x2: 670, y2: 545 },
+      ];
+      this.sluices = [
+        { x: 385, y: 137, w: 30, h: 28, open: false },
+        { x: 775, y: 222, w: 30, h: 28, open: false },
+        { x: 505, y: 412, w: 30, h: 28, open: true },
+      ];
+      this.safeCorridors = [
+        { x: 100, y: 145, w: 200, h: 20 },
+        { x: 500, y: 230, w: 200, h: 20 },
+        { x: 680, y: 525, w: 240, h: 20 },
+      ];
+      this.hiddenPaths = [
+        { x: 340, y: 295, w: 120, h: 22, revealed: false, safe: true, flooded: false },
+        { x: 590, y: 465, w: 90, h: 22, revealed: false, safe: false, flooded: false },
+      ];
+      this.obstacles = [
+        { type: 'boulder', x: 255, y: 142, r: 20 },
+        { type: 'stake', x: 640, y: 218, w: 18, h: 32 },
+        { type: 'boulder', x: 980, y: 317, r: 22 },
+        { type: 'stake', x: 320, y: 408, w: 18, h: 32 },
+      ];
+      this.prismStalks = [
+        { x: 175, y: 115, h: 50, angle: 90 },
+        { x: 910, y: 290, h: 50, angle: 180 },
+        { x: 420, y: 390, h: 50, angle: 270 },
+      ];
+      this.periscopes = [
+        { x: 560, y: 212, dir: 1 },
+        { x: 760, y: 507, dir: -1 },
+      ];
+      this.sentries = [
+        new Sentry({ x: 515, y: 250, minX: 490, maxX: 610, speed: 70, dir: 1, range: 90 }),
+        new Sentry({ x: 760, y: 545, minX: 670, maxX: 980, speed: 82, dir: -1, range: 100 }),
+      ];
+      this.exitPoint = { x: 1075, y: 493, w: 54, h: 52 };
     }
 
-    // Sluice channels & water paths connecting terraces
-    this.waterPaths = [
-      { x1: 390, y1: 175, x2: 500, y2: 265 },
-      { x1: 790, y1: 265, x2: 880, y2: 355 },
-      { x1: 880, y1: 389, x2: 530, y2: 445 },
-      { x1: 520, y1: 479, x2: 680, y2: 545 },
-    ];
-
-    // Sluice gates
-    this.sluices = [
-      { x: 375, y: 147, w: 30, h: 28, open: true },
-      { x: 775, y: 237, w: 30, h: 28, open: false },
-      { x: 505, y: 417, w: 30, h: 28, open: true },
-    ];
-
-    // Visible safe corridors
-    this.safeCorridors = [
-      { x: 110, y: 155, w: 220, h: 20 },
-      { x: 510, y: 245, w: 220, h: 20 },
-      { x: 690, y: 525, w: 260, h: 20 },
-    ];
-
-    // Hidden paths (concealed until detected by periscope/prism vision)
-    this.hiddenPaths = [
-      { x: 340, y: 295, w: 120, h: 22, revealed: false, safe: true },
-      { x: 590, y: 465, w: 90, h: 22, revealed: false, safe: false },
-    ];
-    this.visionBeams = [];
-
-    // Obstacles (boulders & stakes)
-    this.obstacles = [
-      { type: 'boulder', x: 260, y: 152, r: 20 },
-      { type: 'stake', x: 640, y: 233, w: 18, h: 32 },
-      { type: 'boulder', x: 980, y: 332, r: 22 },
-      { type: 'stake', x: 320, y: 413, w: 18, h: 32 },
-    ];
-
-    // Prism stalks (angle in degrees: 0, 90, 180, 270)
-    this.prismStalks = [
-      { x: 180, y: 125, h: 50, angle: 0 },
-      { x: 910, y: 305, h: 50, angle: 90 },
-      { x: 420, y: 395, h: 50, angle: 180 },
-    ];
     this.selectedPrismIndex = 0;
-
-    // Periscope mechanisms
-    this.periscopes = [
-      { x: 560, y: 227, dir: 1 },
-      { x: 760, y: 507, dir: -1 },
-    ];
-
-    // Designated exit point
-    this.exitPoint = { x: 1065, y: 493, w: 54, h: 52 };
-
-    // Patrolling sentries on designated terrace routes (clear of obstacles)
-    this.sentries = [
-      new Sentry({ x: 520, y: 265, minX: 490, maxX: 615, speed: 62, dir: 1, range: 85 }),
-      new Sentry({ x: 760, y: 545, minX: 670, maxX: 980, speed: 74, dir: -1, range: 95 }),
-    ];
-
+    this.visionBeams = [];
     this.gravityIndex = 0; // 0: Down, 1: Left, 2: Up, 3: Right
     this.updatePeriscopeVisibility();
   }
