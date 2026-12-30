@@ -54,11 +54,12 @@ export class PaddyWorld {
       { x: 690, y: 525, w: 260, h: 20 },
     ];
 
-    // Hidden paths (subtle dashed secret passages)
+    // Hidden paths (revealed when prism/periscope vision aligns)
     this.hiddenPaths = [
-      { x: 340, y: 295, w: 120, h: 22 },
-      { x: 590, y: 465, w: 90, h: 22 },
+      { x: 340, y: 295, w: 120, h: 22, revealed: false },
+      { x: 590, y: 465, w: 90, h: 22, revealed: false },
     ];
+    this.visionBeams = [];
 
     // Obstacles (boulders & stakes)
     this.obstacles = [
@@ -84,6 +85,8 @@ export class PaddyWorld {
 
     // Designated exit point
     this.exitPoint = { x: 1065, y: 493, w: 54, h: 52 };
+
+    this.updatePeriscopeVisibility();
   }
 
   /**
@@ -126,13 +129,105 @@ export class PaddyWorld {
 
     prism.angle = (prism.angle + 90) % 360;
 
-    // Immediately update periscope direction based on prism orientation
+    // Immediately update periscope direction and vision paths
     const dir = prism.angle === 0 || prism.angle === 90 ? 1 : -1;
     this.periscopes.forEach((peri) => {
       peri.dir = dir;
     });
+    this.updatePeriscopeVisibility();
 
     return true;
+  }
+
+  /**
+   * Traces vision beams from each prism stalk, blocks them on walls/obstacles,
+   * and reveals aligned hidden corridors.
+   */
+  updatePeriscopeVisibility() {
+    this.visionBeams = [];
+    this.hiddenPaths.forEach((h) => {
+      h.revealed = false;
+    });
+
+    const dirVectors = {
+      0: { dx: 0, dy: -1 },
+      90: { dx: 1, dy: 0 },
+      180: { dx: 0, dy: 1 },
+      270: { dx: -1, dy: 0 },
+    };
+
+    this.prismStalks.forEach((p) => {
+      const vec = dirVectors[p.angle] || dirVectors[0];
+      const startX = p.x;
+      const startY = p.y + 12;
+      const maxDist = 520;
+
+      let closestT = maxDist;
+      let blocked = false;
+
+      // Check obstacle intersections
+      this.obstacles.forEach((o) => {
+        const t =
+          o.type === 'boulder'
+            ? this._rayCircle(startX, startY, vec.dx, vec.dy, o.x, o.y, o.r)
+            : this._rayAABB(startX, startY, vec.dx, vec.dy, o.x, o.y, o.w, o.h);
+        if (t !== null && t > 4 && t < closestT) {
+          closestT = t;
+          blocked = true;
+        }
+      });
+
+      // Check terrace wall intersections
+      this.terraces.forEach((ter) => {
+        const t = this._rayAABB(startX, startY, vec.dx, vec.dy, ter.x, ter.y, ter.w, ter.h);
+        if (t !== null && t > 18 && t < closestT) {
+          closestT = t;
+          blocked = true;
+        }
+      });
+
+      const endX = startX + vec.dx * closestT;
+      const endY = startY + vec.dy * closestT;
+      this.visionBeams.push({ x1: startX, y1: startY, x2: endX, y2: endY, blocked });
+
+      // Reveal any hidden path intersected by the unblocked beam
+      this.hiddenPaths.forEach((h) => {
+        const t = this._rayAABB(startX, startY, vec.dx, vec.dy, h.x, h.y, h.w, h.h);
+        if (t !== null && t <= closestT) {
+          h.revealed = true;
+        }
+      });
+    });
+  }
+
+  _rayCircle(ox, oy, dx, dy, cx, cy, r) {
+    const fx = ox - cx;
+    const fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - r * r;
+    const disc = b * b - 4 * c;
+    if (disc < 0) return null;
+    const sqrtDisc = Math.sqrt(disc);
+    const t1 = (-b - sqrtDisc) / 2;
+    const t2 = (-b + sqrtDisc) / 2;
+    if (t1 >= 0) return t1;
+    if (t2 >= 0) return t2;
+    return null;
+  }
+
+  _rayAABB(ox, oy, dx, dy, rx, ry, rw, rh) {
+    const invDx = dx !== 0 ? 1 / dx : 1e9;
+    const invDy = dy !== 0 ? 1 / dy : 1e9;
+    const t1 = (rx - ox) * invDx;
+    const t2 = (rx + rw - ox) * invDx;
+    const t3 = (ry - oy) * invDy;
+    const t4 = (ry + rh - oy) * invDy;
+
+    const tmin = Math.max(Math.min(t1, t2), Math.min(t3, t4));
+    const tmax = Math.min(Math.max(t1, t2), Math.max(t3, t4));
+
+    if (tmax < 0 || tmin > tmax) return null;
+    return tmin >= 0 ? tmin : tmax;
   }
 
   /**
@@ -146,6 +241,7 @@ export class PaddyWorld {
     this.renderHiddenPaths(ctx);
     this.renderTerraces(ctx);
     this.renderSafeCorridors(ctx);
+    this.renderVisionBeams(ctx);
     this.renderSluices(ctx);
     this.renderObstacles(ctx);
     this.renderPrismStalks(ctx, elapsedTime);
@@ -229,15 +325,43 @@ export class PaddyWorld {
 
   renderHiddenPaths(ctx) {
     ctx.save();
-    ctx.setLineDash([6, 6]);
     this.hiddenPaths.forEach((h) => {
-      ctx.fillStyle = 'rgba(31, 63, 27, 0.35)';
-      ctx.strokeStyle = 'rgba(166, 221, 240, 0.5)';
-      ctx.lineWidth = 1.5;
+      if (h.revealed) {
+        ctx.fillStyle = 'rgba(166, 221, 240, 0.35)';
+        ctx.strokeStyle = '#a6ddf0';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = 'rgba(31, 63, 27, 0.3)';
+        ctx.strokeStyle = 'rgba(166, 221, 240, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+      }
       ctx.beginPath();
       ctx.roundRect(h.x, h.y, h.w, h.h, 5);
       ctx.fill();
       ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  renderVisionBeams(ctx) {
+    ctx.save();
+    this.visionBeams.forEach((b) => {
+      ctx.strokeStyle = 'rgba(166, 221, 240, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+
+      if (b.blocked) {
+        ctx.fillStyle = '#f2c94c';
+        ctx.beginPath();
+        ctx.arc(b.x2, b.y2, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
     });
     ctx.restore();
   }
