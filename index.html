@@ -176,6 +176,19 @@
           </div>
         </footer>
       </div>
+
+      <!-- Pause / Game Over Modal -->
+      <section id="state-modal" class="menu-panel hidden" role="dialog" aria-modal="true" aria-labelledby="state-modal-title">
+        <header class="menu-header">
+          <h2 id="state-modal-title" class="game-title">PAUSED</h2>
+          <p id="state-modal-reason" class="game-subtitle"></p>
+        </header>
+        <div class="menu-actions">
+          <button id="state-btn-resume" class="btn btn-primary" type="button">Resume</button>
+          <button id="state-btn-retry" class="btn btn-secondary" type="button">Restart</button>
+          <button id="state-btn-menu" class="btn btn-earth" type="button">Main Menu</button>
+        </div>
+      </section>
     </div>
   </main>
 

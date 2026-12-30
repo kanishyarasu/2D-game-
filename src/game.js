@@ -37,6 +37,7 @@ export class Game {
     this.gravityWarning = 'Gravity Shift in 5 actions';
     this.gravityTransition = 0;
     this.playerStatus = 'Ready';
+    this.gameOverReason = '';
     this.world = new PaddyWorld(this.currentLevelIndex);
     this.player = new Player();
     this.player.spawnForLevel(this.currentLevelIndex, this.world.terraces);
@@ -65,6 +66,12 @@ export class Game {
     this.instructionsModal = document.getElementById('instructions-modal');
     this.levelCardsContainer = document.getElementById('level-cards-container');
     this.gameplayHud = document.getElementById('gameplay-hud');
+    this.stateModal = document.getElementById('state-modal');
+    this.stateModalTitle = document.getElementById('state-modal-title');
+    this.stateModalReason = document.getElementById('state-modal-reason');
+    this.stateBtnResume = document.getElementById('state-btn-resume');
+    this.stateBtnRetry = document.getElementById('state-btn-retry');
+    this.stateBtnMenu = document.getElementById('state-btn-menu');
 
     const btnPlay = document.getElementById('btn-play');
     const btnLevels = document.getElementById('btn-levels');
@@ -153,6 +160,23 @@ export class Game {
     bindTouchMove(touchRight, 1);
     touchRotate?.addEventListener('click', () => this.rotateSelectedPrism());
 
+    this.stateBtnResume?.addEventListener('click', () => {
+      this.sound.playClick();
+      if (this.state === GAME_STATES.PAUSED) {
+        this.setState(GAME_STATES.PLAYING);
+      }
+    });
+
+    this.stateBtnRetry?.addEventListener('click', () => {
+      this.sound.playClick();
+      this.startLevel(this.currentLevelIndex);
+    });
+
+    this.stateBtnMenu?.addEventListener('click', () => {
+      this.sound.playClick();
+      this.setState(GAME_STATES.MENU);
+    });
+
     btnCloseLevels?.addEventListener('click', () => {
       this.sound.playClick();
       this.closeModals();
@@ -240,11 +264,29 @@ export class Game {
     if (inMenu) {
       this.menuScreen?.classList.remove('hidden');
       this.gameplayHud?.classList.add('hidden');
+      this.stateModal?.classList.add('hidden');
     } else {
       this.menuScreen?.classList.add('hidden');
       this.levelModal?.classList.add('hidden');
       this.instructionsModal?.classList.add('hidden');
       this.gameplayHud?.classList.remove('hidden');
+
+      if (this.state === GAME_STATES.PAUSED) {
+        this.stateModal?.classList.remove('hidden');
+        if (this.stateModalTitle) this.stateModalTitle.textContent = 'PAUSED';
+        if (this.stateModalReason) this.stateModalReason.textContent = 'Game paused. Take a breather.';
+        this.stateBtnResume?.classList.remove('hidden');
+        if (this.stateBtnRetry) this.stateBtnRetry.textContent = 'Restart';
+      } else if (this.state === GAME_STATES.GAME_OVER) {
+        this.stateModal?.classList.remove('hidden');
+        if (this.stateModalTitle) this.stateModalTitle.textContent = 'GAME OVER';
+        if (this.stateModalReason) this.stateModalReason.textContent = this.gameOverReason || 'Try again!';
+        this.stateBtnResume?.classList.add('hidden');
+        if (this.stateBtnRetry) this.stateBtnRetry.textContent = 'Retry';
+      } else {
+        this.stateModal?.classList.add('hidden');
+      }
+
       this.updateHUD();
     }
   }
@@ -316,6 +358,7 @@ export class Game {
     this.gravityWarning = 'Gravity Shift in 5 actions';
     this.gravityTransition = 0;
     this.playerStatus = 'Ready';
+    this.gameOverReason = '';
     this.world = new PaddyWorld(index);
     this.player.spawnForLevel(index, this.world.terraces);
     this.setState(GAME_STATES.PLAYING);
@@ -436,45 +479,49 @@ export class Game {
   }
 
   update(dt) {
+    if (this.state !== GAME_STATES.PLAYING) {
+      return;
+    }
+
     this.elapsedTime += dt;
     if (this.gravityTransition > 0) {
       this.gravityTransition = Math.max(0, this.gravityTransition - dt * 2.5);
     }
-    if (this.state === GAME_STATES.PLAYING) {
-      let moveDir = this.touchDir;
-      if (this.keysPressed.has('arrowleft') || this.keysPressed.has('a')) moveDir -= 1;
-      if (this.keysPressed.has('arrowright') || this.keysPressed.has('d')) moveDir += 1;
-      moveDir = Math.max(-1, Math.min(1, moveDir));
+    let moveDir = this.touchDir;
+    if (this.keysPressed.has('arrowleft') || this.keysPressed.has('a')) moveDir -= 1;
+    if (this.keysPressed.has('arrowright') || this.keysPressed.has('d')) moveDir += 1;
+    moveDir = Math.max(-1, Math.min(1, moveDir));
 
-      this.player.vx = moveDir * this.player.speed;
-      this.player.update(dt, this.world.terraces, this.world);
-      this.world.updateSentries(dt);
+    this.player.vx = moveDir * this.player.speed;
+    this.player.update(dt, this.world.terraces, this.world);
+    this.world.updateSentries(dt);
 
-      // Monsoon water rise & sluice redirection
-      const openSluices = this.world.getOpenSluiceCount();
-      const riseRate = Math.max(0.8, 3.2 - openSluices * 0.8);
-      this.waterLevel = Math.min(100, this.waterLevel + riseRate * dt);
-      this.world.updateOverflowState(this.waterLevel);
-      this.playerStatus = this.waterLevel >= 80 ? 'Overflow Risk!' : openSluices > 0 ? 'Sluices Redirecting' : 'Monsoon Rising';
-      this.updateHUD();
+    // Monsoon water rise & sluice redirection
+    const openSluices = this.world.getOpenSluiceCount();
+    const riseRate = Math.max(0.8, 3.2 - openSluices * 0.8);
+    this.waterLevel = Math.min(100, this.waterLevel + riseRate * dt);
+    this.world.updateOverflowState(this.waterLevel);
+    this.playerStatus = this.waterLevel >= 80 ? 'Overflow Risk!' : openSluices > 0 ? 'Sluices Redirecting' : 'Monsoon Rising';
+    this.updateHUD();
 
-      if (this.waterLevel >= 100 || this.world.isPlayerInOverflowZone(this.player, this.waterLevel)) {
-        this.playerStatus = 'Overflow!';
-        this.sound.playClick();
-        this.setState(GAME_STATES.GAME_OVER);
-        return;
-      }
+    if (this.waterLevel >= 100 || this.world.isPlayerInOverflowZone(this.player, this.waterLevel)) {
+      this.playerStatus = 'Overflow!';
+      this.gameOverReason = 'Terrace monsoon water overflowed!';
+      this.sound.playClick();
+      this.setState(GAME_STATES.GAME_OVER);
+      return;
+    }
 
-      if (this.world.checkSentryDetection(this.player)) {
-        this.playerStatus = 'Caught!';
-        this.sound.playClick();
-        this.setState(GAME_STATES.GAME_OVER);
-        return;
-      }
+    if (this.world.checkSentryDetection(this.player)) {
+      this.playerStatus = 'Caught!';
+      this.gameOverReason = 'Caught by a patrolling sentry!';
+      this.sound.playClick();
+      this.setState(GAME_STATES.GAME_OVER);
+      return;
+    }
 
-      if (this.world.areObjectivesComplete() && this.world.isPlayerAtExit(this.player)) {
-        this.completeCurrentLevel();
-      }
+    if (this.world.areObjectivesComplete() && this.world.isPlayerAtExit(this.player)) {
+      this.completeCurrentLevel();
     }
   }
 
