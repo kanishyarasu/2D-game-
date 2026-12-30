@@ -5,6 +5,8 @@ import { SoundManager } from './audio.js';
 import { PaddyWorld } from './world.js';
 import { Player } from './player.js';
 
+const GRAVITY_DIRECTIONS = Object.freeze(['↓ Down', '← Left', '↑ Up', '→ Right']);
+
 /**
  * Core game controller managing state transitions, menu UI, and render loop.
  */
@@ -26,8 +28,10 @@ export class Game {
     this.score = 0;
     this.moves = 0;
     this.waterLevel = 35;
-    this.gravityDirection = '↓ Down';
-    this.gravityWarning = 'Gravity Shift in 3 actions';
+    this.gravityIndex = 0;
+    this.gravityDirection = GRAVITY_DIRECTIONS[0];
+    this.gravityWarning = 'Gravity Shift in 5 actions';
+    this.gravityTransition = 0;
     this.playerStatus = 'Ready';
     this.world = new PaddyWorld(this.currentLevelIndex);
     this.player = new Player();
@@ -293,8 +297,10 @@ export class Game {
     this.score = 0;
     this.moves = 0;
     this.waterLevel = 35;
-    this.gravityDirection = '↓ Down';
-    this.gravityWarning = 'Gravity Shift in 3 actions';
+    this.gravityIndex = 0;
+    this.gravityDirection = GRAVITY_DIRECTIONS[0];
+    this.gravityWarning = 'Gravity Shift in 5 actions';
+    this.gravityTransition = 0;
     this.playerStatus = 'Ready';
     this.world = new PaddyWorld(index);
     this.player.spawnForLevel(index, this.world.terraces);
@@ -391,13 +397,35 @@ export class Game {
     if (this.state !== GAME_STATES.PLAYING) return;
     if (this.world.rotateSelectedPrism()) {
       this.moves += 1;
+      this.checkGravityShift();
       this.sound.playClick();
       this.updateHUD();
     }
   }
 
+  checkGravityShift() {
+    const remainder = this.moves % 5;
+    if (this.moves > 0 && remainder === 0) {
+      this.gravityIndex = (this.gravityIndex + 1) % GRAVITY_DIRECTIONS.length;
+      this.gravityDirection = GRAVITY_DIRECTIONS[this.gravityIndex];
+      this.gravityWarning = `Gravity Shifted: ${this.gravityDirection}`;
+      this.gravityTransition = 1;
+      this.waterLevel = Math.min(100, this.waterLevel + 10);
+      this.world.setGravity(this.gravityIndex);
+    } else {
+      const remaining = 5 - remainder;
+      this.gravityWarning =
+        remaining <= 2
+          ? `⚠ Gravity Shift in ${remaining} ${remaining === 1 ? 'action' : 'actions'}!`
+          : `Gravity Shift in ${remaining} actions`;
+    }
+  }
+
   update(dt) {
     this.elapsedTime += dt;
+    if (this.gravityTransition > 0) {
+      this.gravityTransition = Math.max(0, this.gravityTransition - dt * 2.5);
+    }
     if (this.state === GAME_STATES.PLAYING) {
       let moveDir = this.touchDir;
       if (this.keysPressed.has('arrowleft') || this.keysPressed.has('a')) moveDir -= 1;
@@ -519,8 +547,16 @@ export class Game {
   }
 
   renderPlaying(ctx) {
+    ctx.save();
+    if (this.gravityTransition > 0) {
+      const pulse = Math.sin(this.gravityTransition * Math.PI) * 0.012;
+      ctx.translate(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
+      ctx.scale(1 + pulse, 1 - pulse);
+      ctx.translate(-LOGICAL_WIDTH / 2, -LOGICAL_HEIGHT / 2);
+    }
     this.world.render(ctx, this.elapsedTime);
     this.player.render(ctx);
+    ctx.restore();
   }
 
   renderOverlay(ctx, title, subtitle) {

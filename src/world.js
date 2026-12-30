@@ -93,6 +93,7 @@ export class PaddyWorld {
       new Sentry({ x: 760, y: 545, minX: 670, maxX: 980, speed: 74, dir: -1, range: 95 }),
     ];
 
+    this.gravityIndex = 0; // 0: Down, 1: Left, 2: Up, 3: Right
     this.updatePeriscopeVisibility();
   }
 
@@ -141,6 +142,7 @@ export class PaddyWorld {
     this.periscopes.forEach((peri) => {
       peri.dir = dir;
     });
+    this.gravityIndex = 0; // 0: Down, 1: Left, 2: Up, 3: Right
     this.updatePeriscopeVisibility();
 
     return true;
@@ -264,6 +266,14 @@ export class PaddyWorld {
     return tmin >= 0 ? tmin : tmax;
   }
 
+  /**
+   * Updates world water flow direction for the active gravity index (0..3).
+   * @param {number} gravityIndex
+   */
+  setGravity(gravityIndex) {
+    this.gravityIndex = gravityIndex;
+  }
+
   updateSentries(dt) {
     this.sentries.forEach((s) => s.update(dt));
   }
@@ -313,12 +323,13 @@ export class PaddyWorld {
       ctx.lineTo(p.x2, p.y2);
       ctx.stroke();
 
-      // Animated water dashes
+      // Animated water dashes driven by gravity direction
+      const flowSign = this.gravityIndex === 2 || this.gravityIndex === 1 ? -1 : 1;
       ctx.save();
       ctx.strokeStyle = '#a6ddf0';
       ctx.lineWidth = 3;
       ctx.setLineDash([10, 14]);
-      ctx.lineDashOffset = -elapsedTime * 48;
+      ctx.lineDashOffset = -elapsedTime * 48 * flowSign;
       ctx.beginPath();
       ctx.moveTo(p.x1, p.y1);
       ctx.lineTo(p.x2, p.y2);
