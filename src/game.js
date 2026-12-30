@@ -419,6 +419,20 @@ export class Game {
       } else if (key === 'r' || key === ' ' || key === 'enter') {
         event.preventDefault();
         this.rotateSelectedPrism();
+      } else if (key === 'arrowdown' || key === 's') {
+        event.preventDefault();
+        if (this.player.currentTerraceIndex < this.world.terraces.length - 1) {
+          this.player.currentTerraceIndex += 1;
+          this.player.clampToTerrace(this.world.terraces[this.player.currentTerraceIndex]);
+          this.sound.playWaterSplash();
+        }
+      } else if (key === 'arrowup' || key === 'w') {
+        event.preventDefault();
+        if (this.player.currentTerraceIndex > 0) {
+          this.player.currentTerraceIndex -= 1;
+          this.player.clampToTerrace(this.world.terraces[this.player.currentTerraceIndex]);
+          this.sound.playWaterSplash();
+        }
       }
       return;
     }
