@@ -151,7 +151,14 @@ export class PaddyWorld {
 
     this.selectedPrismIndex = 0;
     this.visionBeams = [];
+    this.splashes = [];
     this.gravityIndex = 0; // 0: Down, 1: Left, 2: Up, 3: Right
+    this.prismStalks.forEach((p) => {
+      p.displayAngle = p.angle;
+    });
+    this.periscopes.forEach((peri) => {
+      peri.pulse = 0;
+    });
     this.updatePeriscopeVisibility();
   }
 
@@ -388,6 +395,47 @@ export class PaddyWorld {
     this.gravityIndex = gravityIndex;
   }
 
+  spawnSplash(x, y) {
+    for (let i = 0; i < 6; i++) {
+      const angle = -Math.PI * Math.random();
+      const speed = 35 + Math.random() * 45;
+      this.splashes.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.45,
+      });
+    }
+  }
+
+  update(dt) {
+    this.prismStalks.forEach((p) => {
+      if (p.displayAngle === undefined) p.displayAngle = p.angle;
+      let diff = p.angle - p.displayAngle;
+      if (diff < -180) diff += 360;
+      if (diff > 180) diff -= 360;
+      p.displayAngle += diff * Math.min(1, dt * 14);
+    });
+
+    this.periscopes.forEach((peri) => {
+      if (peri.pulse > 0) {
+        peri.pulse = Math.max(0, peri.pulse - dt * 2.5);
+      }
+    });
+
+    for (let i = this.splashes.length - 1; i >= 0; i--) {
+      const s = this.splashes[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vy += 160 * dt;
+      s.life -= dt;
+      if (s.life <= 0) {
+        this.splashes.splice(i, 1);
+      }
+    }
+  }
+
   updateSentries(dt) {
     this.sentries.forEach((s) => s.update(dt));
   }
@@ -454,6 +502,14 @@ export class PaddyWorld {
       ctx.fillStyle = `rgba(239, 83, 80, ${pulse})`;
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
+
+    // Water splash droplets
+    this.splashes.forEach((s) => {
+      ctx.fillStyle = `rgba(166, 221, 240, ${Math.min(1, s.life * 2.2)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
     ctx.restore();
   }
 
@@ -548,17 +604,26 @@ export class PaddyWorld {
 
       ctx.setLineDash([]);
       if (h.safe && !h.flooded) {
+        ctx.save();
+        ctx.shadowColor = '#66bb6a';
+        ctx.shadowBlur = 12;
         ctx.fillStyle = 'rgba(76, 175, 80, 0.38)';
         ctx.strokeStyle = '#66bb6a';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(h.x, h.y, h.w, h.h, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
       } else {
         ctx.fillStyle = 'rgba(229, 57, 53, 0.42)';
         ctx.strokeStyle = '#ef5350';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(h.x, h.y, h.w, h.h, 5);
+        ctx.fill();
+        ctx.stroke();
       }
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.roundRect(h.x, h.y, h.w, h.h, 5);
-      ctx.fill();
-      ctx.stroke();
 
       ctx.fillStyle = h.safe && !h.flooded ? '#e8f5e9' : '#ffebee';
       ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
@@ -668,7 +733,7 @@ export class PaddyWorld {
       const glow = 0.75 + Math.sin(elapsedTime * 3 + idx) * 0.25;
       ctx.save();
       ctx.translate(p.x, p.y + 12);
-      ctx.rotate((p.angle * Math.PI) / 180);
+      ctx.rotate(((p.displayAngle ?? p.angle) * Math.PI) / 180);
 
       ctx.fillStyle = `rgba(166, 221, 240, ${glow})`;
       ctx.strokeStyle = isSelected ? '#f2c94c' : '#1e5f7a';
@@ -711,6 +776,14 @@ export class PaddyWorld {
       ctx.fillStyle = '#a6ddf0';
       const lensX = peri.dir > 0 ? peri.x + 10 : peri.x - 13;
       ctx.fillRect(lensX, peri.y + 2, 3, 6);
+
+      if (peri.pulse > 0) {
+        ctx.strokeStyle = `rgba(166, 221, 240, ${peri.pulse})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(lensX + 1.5, peri.y + 5, 6 + (1 - peri.pulse) * 14, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     });
   }
 

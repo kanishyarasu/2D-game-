@@ -505,6 +505,7 @@ export class Game {
 
     this.player.vx = moveDir * this.player.speed;
     this.player.update(dt, this.world.terraces, this.world);
+    this.world.update(dt);
     this.world.updateSentries(dt);
 
     // Monsoon water rise & sluice redirection
