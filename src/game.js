@@ -330,8 +330,12 @@ export class Game {
     if (elLevel) elLevel.textContent = `${level.id}/${LEVELS.length}`;
     if (elScore) elScore.textContent = String(this.score);
     if (elMoves) elMoves.textContent = String(this.moves);
-    if (elWaterFill) elWaterFill.style.width = `${Math.max(0, Math.min(100, this.waterLevel))}%`;
-    if (elWaterText) elWaterText.textContent = `${Math.round(this.waterLevel)}%`;
+    const roundedWater = Math.round(this.waterLevel);
+    if (roundedWater !== this.lastDisplayedWater) {
+      this.lastDisplayedWater = roundedWater;
+      if (elWaterFill) elWaterFill.style.width = `${Math.max(0, Math.min(100, roundedWater))}%`;
+      if (elWaterText) elWaterText.textContent = `${roundedWater}%`;
+    }
     if (elGravity) elGravity.textContent = this.gravityDirection;
     if (elWarning) elWarning.textContent = this.gravityWarning;
     if (elStatus) {
