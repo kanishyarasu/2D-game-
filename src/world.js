@@ -282,6 +282,32 @@ export class PaddyWorld {
   }
 
   /**
+   * Returns true when required prism/sluice objectives are solved.
+   * @returns {boolean}
+   */
+  areObjectivesComplete() {
+    const safeRevealed = this.hiddenPaths.some((h) => h.safe && h.revealed);
+    const openSluices = this.getOpenSluiceCount();
+    const requiredSluices = this.levelIndex === 0 ? 1 : 2;
+    return safeRevealed && openSluices >= requiredSluices;
+  }
+
+  /**
+   * Checks if the player has reached the designated exit point.
+   * @param {{x: number, y: number, radius: number}} player
+   * @returns {boolean}
+   */
+  isPlayerAtExit(player) {
+    const e = this.exitPoint;
+    return (
+      player.x + player.radius >= e.x &&
+      player.x - player.radius <= e.x + e.w &&
+      player.y >= e.y &&
+      player.y <= e.y + e.h + 12
+    );
+  }
+
+  /**
    * Checks if the player is caught in a critical overflow zone.
    * @param {{x: number, y: number}} player
    * @param {number} waterLevel
@@ -690,10 +716,13 @@ export class PaddyWorld {
 
   renderExitPoint(ctx, elapsedTime) {
     const e = this.exitPoint;
+    const unlocked = this.areObjectivesComplete();
     const pulse = 0.8 + Math.sin(elapsedTime * 3.5) * 0.2;
 
-    ctx.fillStyle = `rgba(242, 201, 76, ${0.28 * pulse})`;
-    ctx.strokeStyle = '#f2c94c';
+    ctx.fillStyle = unlocked
+      ? `rgba(242, 201, 76, ${0.35 * pulse})`
+      : 'rgba(122, 85, 66, 0.35)';
+    ctx.strokeStyle = unlocked ? '#f2c94c' : '#7a5542';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.roundRect(e.x, e.y, e.w, e.h, [18, 18, 4, 4]);
@@ -701,9 +730,9 @@ export class PaddyWorld {
     ctx.stroke();
 
     // Exit label
-    ctx.fillStyle = '#fff6d6';
-    ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
+    ctx.fillStyle = unlocked ? '#fff6d6' : '#d7ccc8';
+    ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('EXIT', e.x + e.w / 2, e.y + e.h / 2 + 4);
+    ctx.fillText(unlocked ? 'EXIT' : 'LOCKED', e.x + e.w / 2, e.y + e.h / 2 + 4);
   }
 }

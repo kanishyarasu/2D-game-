@@ -20,6 +20,7 @@ export class Game {
     this.sound = new SoundManager();
     this.state = GAME_STATES.MENU;
     this.currentLevelIndex = 0;
+    this.unlockedLevelIndex = 0;
     this.rafId = null;
     this.lastTimestamp = 0;
     this.elapsedTime = 0;
@@ -167,20 +168,26 @@ export class Game {
     this.levelCardsContainer.innerHTML = '';
 
     LEVELS.forEach((level, index) => {
+      const locked = index > this.unlockedLevelIndex;
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'level-card';
+      card.disabled = locked;
+      card.style.opacity = locked ? '0.55' : '1';
+      card.style.cursor = locked ? 'not-allowed' : 'pointer';
       card.innerHTML = `
-        <span class="level-tag">Level ${level.id}</span>
+        <span class="level-tag">Level ${level.id}${locked ? ' • Locked' : ''}</span>
         <span class="level-name">${level.name}</span>
         <span class="level-meta">${level.terraces} Terraces • ${level.sluices} Sluices</span>
       `;
-      card.addEventListener('mouseenter', () => this.sound.playHover());
-      card.addEventListener('click', () => {
-        this.sound.playClick();
-        this.closeModals();
-        this.startLevel(index);
-      });
+      if (!locked) {
+        card.addEventListener('mouseenter', () => this.sound.playHover());
+        card.addEventListener('click', () => {
+          this.sound.playClick();
+          this.closeModals();
+          this.startLevel(index);
+        });
+      }
       this.levelCardsContainer.appendChild(card);
     });
   }
@@ -455,6 +462,18 @@ export class Game {
         this.playerStatus = 'Caught!';
         this.sound.playClick();
         this.setState(GAME_STATES.GAME_OVER);
+        return;
+      }
+
+      if (this.world.areObjectivesComplete() && this.world.isPlayerAtExit(this.player)) {
+        this.score += 500 + Math.max(0, 100 - this.moves * 10);
+        if (this.currentLevelIndex + 1 > this.unlockedLevelIndex) {
+          this.unlockedLevelIndex = Math.min(LEVELS.length - 1, this.currentLevelIndex + 1);
+          this.renderLevelCards();
+        }
+        this.playerStatus = 'Complete!';
+        this.sound.playClick();
+        this.setState(GAME_STATES.LEVEL_COMPLETE);
       }
     }
   }
@@ -479,10 +498,10 @@ export class Game {
         this.renderPlaying(ctx);
         this.renderOverlay(
           ctx,
-          'LEVEL COMPLETE',
+          this.currentLevelIndex < LEVELS.length - 1 ? 'LEVEL COMPLETE' : 'VICTORY!',
           this.currentLevelIndex < LEVELS.length - 1
-            ? 'Press Enter / Click for Next Level  •  M for Menu'
-            : 'All 3 Levels Ready! Press Enter / Click for Menu'
+            ? `Score: ${this.score} • Press Enter / Click for Next Level`
+            : `All 3 Terraces Mastered! Final Score: ${this.score} • Click for Menu`
         );
         break;
       case GAME_STATES.GAME_OVER:
