@@ -3,6 +3,7 @@ import { LEVELS } from './levels.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from './canvas.js';
 import { SoundManager } from './audio.js';
 import { PaddyWorld } from './world.js';
+import { Player } from './player.js';
 
 /**
  * Core game controller managing state transitions, menu UI, and render loop.
@@ -29,6 +30,8 @@ export class Game {
     this.gravityWarning = 'Gravity Shift in 3 actions';
     this.playerStatus = 'Ready';
     this.world = new PaddyWorld(this.currentLevelIndex);
+    this.player = new Player();
+    this.player.spawnForLevel(this.currentLevelIndex, this.world.terraces);
 
     this.handleKeyDown = this.onKeyDown.bind(this);
     this.handlePointerDown = this.onPointerDown.bind(this);
@@ -269,6 +272,7 @@ export class Game {
     this.gravityWarning = 'Gravity Shift in 3 actions';
     this.playerStatus = 'Ready';
     this.world = new PaddyWorld(index);
+    this.player.spawnForLevel(index, this.world.terraces);
     this.setState(GAME_STATES.PLAYING);
   }
 
@@ -337,6 +341,9 @@ export class Game {
 
   update(dt) {
     this.elapsedTime += dt;
+    if (this.state === GAME_STATES.PLAYING) {
+      this.player.update(dt, this.world.terraces);
+    }
   }
 
   render() {
@@ -443,6 +450,7 @@ export class Game {
 
   renderPlaying(ctx) {
     this.world.render(ctx, this.elapsedTime);
+    this.player.render(ctx);
   }
 
   renderOverlay(ctx, title, subtitle) {
