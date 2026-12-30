@@ -2,6 +2,7 @@ import { GAME_STATES } from './states.js';
 import { LEVELS } from './levels.js';
 import { LOGICAL_WIDTH, LOGICAL_HEIGHT } from './canvas.js';
 import { SoundManager } from './audio.js';
+import { PaddyWorld } from './world.js';
 
 /**
  * Core game controller managing state transitions, menu UI, and render loop.
@@ -27,6 +28,7 @@ export class Game {
     this.gravityDirection = '↓ Down';
     this.gravityWarning = 'Gravity Shift in 3 actions';
     this.playerStatus = 'Ready';
+    this.world = new PaddyWorld(this.currentLevelIndex);
 
     this.handleKeyDown = this.onKeyDown.bind(this);
     this.handlePointerDown = this.onPointerDown.bind(this);
@@ -266,6 +268,7 @@ export class Game {
     this.gravityDirection = '↓ Down';
     this.gravityWarning = 'Gravity Shift in 3 actions';
     this.playerStatus = 'Ready';
+    this.world = new PaddyWorld(index);
     this.setState(GAME_STATES.PLAYING);
   }
 
@@ -439,32 +442,7 @@ export class Game {
   }
 
   renderPlaying(ctx) {
-    const level = this.currentLevel;
-    ctx.save();
-
-    ctx.fillStyle = 'rgba(62, 42, 32, 0.84)';
-    ctx.fillRect(0, 0, LOGICAL_WIDTH, 64);
-
-    ctx.fillStyle = '#f6f1e3';
-    ctx.font = 'bold 22px "Segoe UI", system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`Level ${level.id}/3: ${level.name}`, 28, 40);
-
-    ctx.fillStyle = '#a6ddf0';
-    ctx.font = '16px "Segoe UI", system-ui, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText('P / Esc: Pause', LOGICAL_WIDTH - 28, 38);
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#f6f1e3';
-    ctx.font = 'bold 24px "Segoe UI", system-ui, sans-serif';
-    ctx.fillText(
-      `Stage Ready — ${level.terraces} Terraces, ${level.sluices} Sluices`,
-      LOGICAL_WIDTH / 2,
-      LOGICAL_HEIGHT / 2
-    );
-
-    ctx.restore();
+    this.world.render(ctx, this.elapsedTime);
   }
 
   renderOverlay(ctx, title, subtitle) {
