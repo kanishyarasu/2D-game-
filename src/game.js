@@ -139,6 +139,15 @@ export class Game {
       this.updateSoundButtons(enabled);
     });
 
+    const hudVolume = document.getElementById('hud-volume');
+    if (hudVolume) {
+      hudVolume.value = String(this.sound.volume);
+      hudVolume.addEventListener('input', (e) => {
+        this.sound.setVolume(Number(e.target.value));
+      });
+    }
+    this.updateSoundButtons(this.sound.enabled);
+
     const touchLeft = document.getElementById('touch-left');
     const touchRight = document.getElementById('touch-right');
     const touchRotate = document.getElementById('touch-rotate');
@@ -339,6 +348,7 @@ export class Game {
       return;
     }
     this.state = nextState;
+    this.sound.setPaused(nextState === GAME_STATES.PAUSED || nextState === GAME_STATES.GAME_OVER);
     this.syncUI();
   }
 
@@ -455,7 +465,8 @@ export class Game {
     if (this.world.rotateSelectedPrism()) {
       this.moves += 1;
       this.checkGravityShift();
-      this.sound.playClick();
+      this.sound.playPrismRotate();
+      this.sound.playPeriscope();
       this.updateHUD();
     }
   }
@@ -507,7 +518,7 @@ export class Game {
     if (this.waterLevel >= 100 || this.world.isPlayerInOverflowZone(this.player, this.waterLevel)) {
       this.playerStatus = 'Overflow!';
       this.gameOverReason = 'Terrace monsoon water overflowed!';
-      this.sound.playClick();
+      this.sound.playWaterSplash();
       this.setState(GAME_STATES.GAME_OVER);
       return;
     }
@@ -515,7 +526,7 @@ export class Game {
     if (this.world.checkSentryDetection(this.player)) {
       this.playerStatus = 'Caught!';
       this.gameOverReason = 'Caught by a patrolling sentry!';
-      this.sound.playClick();
+      this.sound.playSentryAlert();
       this.setState(GAME_STATES.GAME_OVER);
       return;
     }
@@ -685,7 +696,7 @@ export class Game {
     this.renderLevelCards();
     this.updateHUD();
     this.playerStatus = 'Complete!';
-    this.sound.playClick();
+    this.sound.playLevelComplete();
     this.setState(GAME_STATES.LEVEL_COMPLETE);
   }
 
