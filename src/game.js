@@ -196,6 +196,13 @@ export class Game {
       this.closeModals();
     });
 
+    const btnSkipTutorial = document.getElementById('btn-skip-tutorial');
+    btnSkipTutorial?.addEventListener('click', () => {
+      this.sound.playClick();
+      this.closeModals();
+      this.startLevel(0);
+    });
+
     this.renderLevelCards();
   }
 

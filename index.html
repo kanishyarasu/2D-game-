@@ -66,10 +66,10 @@
         <div id="level-cards-container" class="level-grid"></div>
       </section>
 
-      <!-- Instructions Modal -->
+      <!-- Instructions / Tutorial Modal -->
       <section id="instructions-modal" class="modal-card hidden" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
         <div class="modal-header">
-          <h2 id="instructions-title">How to Play</h2>
+          <h2 id="instructions-title">Quick Tutorial &amp; How to Play</h2>
           <button id="btn-close-instructions" class="btn-icon-only" type="button" aria-label="Close Instructions">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="currentColor" />
@@ -80,23 +80,33 @@
           <div class="instruction-item">
             <span class="instruction-step">1</span>
             <div>
-              <h3>Open &amp; Close Sluice Gates</h3>
-              <p>Direct flowing spring water from the upper ridge down through each paddy terrace.</p>
+              <h3>Goal &amp; Exit</h3>
+              <p>Solve the prism and sluice puzzles to unlock the golden <strong>EXIT</strong> gate, then guide your water-keeper to it.</p>
             </div>
           </div>
           <div class="instruction-item">
             <span class="instruction-step">2</span>
             <div>
-              <h3>Balance the Water Flow</h3>
-              <p>Fill every terrace to its target level without letting the earthen bunds overflow.</p>
+              <h3>Prisms, Periscopes &amp; Safe Corridors</h3>
+              <p>Rotate prism stalks 90° clockwise to align periscope vision. Aligned beams reveal green <strong>SAFE</strong> corridors; avoid red <strong>DANGER</strong> paths.</p>
             </div>
           </div>
           <div class="instruction-item">
             <span class="instruction-step">3</span>
             <div>
-              <h3>Quick Controls</h3>
-              <p>Press <strong>P</strong> or <strong>Esc</strong> to pause anytime, and <strong>M</strong> to return to the menu.</p>
+              <h3>Sentries, Overflow &amp; Gravity Shifts</h3>
+              <p>Stay out of red sentry cones, keep sluices open so monsoon water doesn't overflow, and watch the HUD warning—gravity shifts 90° every 5 actions!</p>
             </div>
+          </div>
+          <div class="instruction-item">
+            <span class="instruction-step">4</span>
+            <div>
+              <h3>Keyboard &amp; Touch Controls</h3>
+              <p><strong>Move:</strong> A / D, Arrow Keys, or ◀ ▶ buttons &nbsp;•&nbsp; <strong>Rotate Prism:</strong> Click/Tap prism, R, Space, or ↻ Prism &nbsp;•&nbsp; <strong>Pause:</strong> P / Esc</p>
+            </div>
+          </div>
+          <div style="display: flex; gap: 10px; margin-top: 6px;">
+            <button id="btn-skip-tutorial" class="btn btn-primary" type="button">Start Playing</button>
           </div>
         </div>
       </section>
