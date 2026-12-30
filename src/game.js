@@ -6,6 +6,7 @@ import { PaddyWorld } from './world.js';
 import { Player } from './player.js';
 
 const GRAVITY_DIRECTIONS = Object.freeze(['↓ Down', '← Left', '↑ Up', '→ Right']);
+const STORAGE_KEY = 'hillside_paddy_sluices_progress';
 
 /**
  * Core game controller managing state transitions, menu UI, and render loop.
@@ -20,7 +21,9 @@ export class Game {
     this.sound = new SoundManager();
     this.state = GAME_STATES.MENU;
     this.currentLevelIndex = 0;
-    this.unlockedLevelIndex = 0;
+    this.progress = this.loadProgress();
+    this.unlockedLevelIndex = this.progress.unlockedLevelIndex;
+    this.lastStars = 0;
     this.rafId = null;
     this.lastTimestamp = 0;
     this.elapsedTime = 0;
@@ -169,6 +172,10 @@ export class Game {
 
     LEVELS.forEach((level, index) => {
       const locked = index > this.unlockedLevelIndex;
+      const best = this.progress.bestScores[index] || 0;
+      const stars = this.progress.stars[index] || 0;
+      const starText = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'level-card';
@@ -176,9 +183,9 @@ export class Game {
       card.style.opacity = locked ? '0.55' : '1';
       card.style.cursor = locked ? 'not-allowed' : 'pointer';
       card.innerHTML = `
-        <span class="level-tag">Level ${level.id}${locked ? ' • Locked' : ''}</span>
+        <span class="level-tag">Level ${level.id}${locked ? ' • Locked' : ` • ${starText}`}</span>
         <span class="level-name">${level.name}</span>
-        <span class="level-meta">${level.terraces} Terraces • ${level.sluices} Sluices</span>
+        <span class="level-meta">${level.terraces} Terraces • Best: ${best}</span>
       `;
       if (!locked) {
         card.addEventListener('mouseenter', () => this.sound.playHover());
@@ -466,14 +473,7 @@ export class Game {
       }
 
       if (this.world.areObjectivesComplete() && this.world.isPlayerAtExit(this.player)) {
-        this.score += 500 + Math.max(0, 100 - this.moves * 10);
-        if (this.currentLevelIndex + 1 > this.unlockedLevelIndex) {
-          this.unlockedLevelIndex = Math.min(LEVELS.length - 1, this.currentLevelIndex + 1);
-          this.renderLevelCards();
-        }
-        this.playerStatus = 'Complete!';
-        this.sound.playClick();
-        this.setState(GAME_STATES.LEVEL_COMPLETE);
+        this.completeCurrentLevel();
       }
     }
   }
@@ -494,16 +494,18 @@ export class Game {
         this.renderPlaying(ctx);
         this.renderOverlay(ctx, 'PAUSED', 'Press P / Esc or Click to Resume  •  M for Menu');
         break;
-      case GAME_STATES.LEVEL_COMPLETE:
+      case GAME_STATES.LEVEL_COMPLETE: {
         this.renderPlaying(ctx);
+        const starText = '★'.repeat(this.lastStars) + '☆'.repeat(3 - this.lastStars);
         this.renderOverlay(
           ctx,
-          this.currentLevelIndex < LEVELS.length - 1 ? 'LEVEL COMPLETE' : 'VICTORY!',
+          this.currentLevelIndex < LEVELS.length - 1 ? `LEVEL COMPLETE  ${starText}` : `VICTORY!  ${starText}`,
           this.currentLevelIndex < LEVELS.length - 1
-            ? `Score: ${this.score} • Press Enter / Click for Next Level`
-            : `All 3 Terraces Mastered! Final Score: ${this.score} • Click for Menu`
+            ? `Score: ${this.score} • Total: ${this.progress.totalScore} • Click for Next Level`
+            : `All 3 Terraces Mastered! Score: ${this.score} • Total: ${this.progress.totalScore}`
         );
         break;
+      }
       case GAME_STATES.GAME_OVER:
         this.renderPlaying(ctx);
         this.renderOverlay(ctx, 'GAME OVER', 'Press R / Enter / Click to Retry  •  M for Menu');
@@ -607,6 +609,67 @@ export class Game {
     ctx.font = '20px "Segoe UI", system-ui, sans-serif';
     ctx.fillText(subtitle, LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2 + 30);
     ctx.restore();
+  }
+
+  completeCurrentLevel() {
+    const objectivePoints = 500;
+    const actionBonus = Math.max(0, 200 - this.moves * 15);
+    const stealthBonus = 150;
+    const waterBonus = this.waterLevel < 80 ? 150 : 50;
+
+    this.score = objectivePoints + actionBonus + stealthBonus + waterBonus;
+    this.lastStars = this.score >= 850 ? 3 : this.score >= 680 ? 2 : 1;
+
+    const idx = this.currentLevelIndex;
+    if (this.score > (this.progress.bestScores[idx] || 0)) {
+      this.progress.bestScores[idx] = this.score;
+    }
+    if (this.lastStars > (this.progress.stars[idx] || 0)) {
+      this.progress.stars[idx] = this.lastStars;
+    }
+    this.progress.totalScore = this.progress.bestScores.reduce((sum, s) => sum + s, 0);
+
+    if (idx + 1 > this.unlockedLevelIndex) {
+      this.unlockedLevelIndex = Math.min(LEVELS.length - 1, idx + 1);
+      this.progress.unlockedLevelIndex = this.unlockedLevelIndex;
+    }
+
+    this.saveProgress();
+    this.renderLevelCards();
+    this.updateHUD();
+    this.playerStatus = 'Complete!';
+    this.sound.playClick();
+    this.setState(GAME_STATES.LEVEL_COMPLETE);
+  }
+
+  loadProgress() {
+    const fallback = {
+      bestScores: [0, 0, 0],
+      stars: [0, 0, 0],
+      totalScore: 0,
+      unlockedLevelIndex: 0,
+    };
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return {
+        bestScores: Array.isArray(parsed.bestScores) ? parsed.bestScores : fallback.bestScores,
+        stars: Array.isArray(parsed.stars) ? parsed.stars : fallback.stars,
+        totalScore: Number(parsed.totalScore) || 0,
+        unlockedLevelIndex: Number(parsed.unlockedLevelIndex) || 0,
+      };
+    } catch {
+      return fallback;
+    }
+  }
+
+  saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.progress));
+    } catch {
+      // Ignore storage quota or privacy-mode errors
+    }
   }
 
   destroy() {
