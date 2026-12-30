@@ -20,6 +20,14 @@ export class Game {
     this.lastTimestamp = 0;
     this.elapsedTime = 0;
 
+    // HUD & level state
+    this.score = 0;
+    this.moves = 0;
+    this.waterLevel = 35;
+    this.gravityDirection = '↓ Down';
+    this.gravityWarning = 'Gravity Shift in 3 actions';
+    this.playerStatus = 'Ready';
+
     this.handleKeyDown = this.onKeyDown.bind(this);
     this.handlePointerDown = this.onPointerDown.bind(this);
 
@@ -39,6 +47,7 @@ export class Game {
     this.levelModal = document.getElementById('level-select-modal');
     this.instructionsModal = document.getElementById('instructions-modal');
     this.levelCardsContainer = document.getElementById('level-cards-container');
+    this.gameplayHud = document.getElementById('gameplay-hud');
 
     const btnPlay = document.getElementById('btn-play');
     const btnLevels = document.getElementById('btn-levels');
@@ -47,11 +56,25 @@ export class Game {
     const btnCloseLevels = document.getElementById('btn-close-levels');
     const btnCloseInstructions = document.getElementById('btn-close-instructions');
 
+    const hudBtnPause = document.getElementById('hud-btn-pause');
+    const hudBtnRestart = document.getElementById('hud-btn-restart');
+    const hudBtnSound = document.getElementById('hud-btn-sound');
+
     const bindHover = (el) => {
       el?.addEventListener('mouseenter', () => this.sound.playHover());
     };
 
-    [btnPlay, btnLevels, btnInstructions, btnSound, btnCloseLevels, btnCloseInstructions].forEach(bindHover);
+    [
+      btnPlay,
+      btnLevels,
+      btnInstructions,
+      btnSound,
+      btnCloseLevels,
+      btnCloseInstructions,
+      hudBtnPause,
+      hudBtnRestart,
+      hudBtnSound,
+    ].forEach(bindHover);
 
     btnPlay?.addEventListener('click', () => {
       this.sound.playClick();
@@ -70,7 +93,26 @@ export class Game {
 
     btnSound?.addEventListener('click', () => {
       const enabled = this.sound.toggle();
-      this.updateSoundButton(btnSound, enabled);
+      this.updateSoundButtons(enabled);
+    });
+
+    hudBtnPause?.addEventListener('click', () => {
+      this.sound.playClick();
+      if (this.state === GAME_STATES.PLAYING) {
+        this.setState(GAME_STATES.PAUSED);
+      } else if (this.state === GAME_STATES.PAUSED) {
+        this.setState(GAME_STATES.PLAYING);
+      }
+    });
+
+    hudBtnRestart?.addEventListener('click', () => {
+      this.sound.playClick();
+      this.startLevel(this.currentLevelIndex);
+    });
+
+    hudBtnSound?.addEventListener('click', () => {
+      const enabled = this.sound.toggle();
+      this.updateSoundButtons(enabled);
     });
 
     btnCloseLevels?.addEventListener('click', () => {
@@ -109,17 +151,25 @@ export class Game {
     });
   }
 
-  updateSoundButton(btn, enabled) {
+  updateSoundButtons(enabled) {
+    const btnSound = document.getElementById('btn-sound');
     const iconOn = document.getElementById('icon-sound-on');
     const iconOff = document.getElementById('icon-sound-off');
     const label = document.getElementById('label-sound');
 
-    btn.setAttribute('aria-pressed', String(enabled));
+    btnSound?.setAttribute('aria-pressed', String(enabled));
     iconOn?.classList.toggle('hidden', !enabled);
     iconOff?.classList.toggle('hidden', enabled);
     if (label) {
       label.textContent = enabled ? 'Sound: On' : 'Sound: Off';
     }
+
+    const hudBtnSound = document.getElementById('hud-btn-sound');
+    const hudIconOn = document.getElementById('hud-icon-sound-on');
+    const hudIconOff = document.getElementById('hud-icon-sound-off');
+    hudBtnSound?.setAttribute('aria-pressed', String(enabled));
+    hudIconOn?.classList.toggle('hidden', !enabled);
+    hudIconOff?.classList.toggle('hidden', enabled);
   }
 
   openModal(modal) {
@@ -141,10 +191,41 @@ export class Game {
     const inMenu = this.state === GAME_STATES.MENU;
     if (inMenu) {
       this.menuScreen?.classList.remove('hidden');
+      this.gameplayHud?.classList.add('hidden');
     } else {
       this.menuScreen?.classList.add('hidden');
       this.levelModal?.classList.add('hidden');
       this.instructionsModal?.classList.add('hidden');
+      this.gameplayHud?.classList.remove('hidden');
+      this.updateHUD();
+    }
+  }
+
+  updateHUD() {
+    const level = this.currentLevel;
+    const elLevel = document.getElementById('hud-level');
+    const elScore = document.getElementById('hud-score');
+    const elMoves = document.getElementById('hud-moves');
+    const elWaterFill = document.getElementById('hud-water-fill');
+    const elWaterText = document.getElementById('hud-water-text');
+    const elGravity = document.getElementById('hud-gravity');
+    const elWarning = document.getElementById('hud-warning-text');
+    const elStatus = document.getElementById('hud-player-status');
+    const elObjectives = document.getElementById('hud-objectives');
+
+    if (elLevel) elLevel.textContent = `${level.id}/${LEVELS.length}`;
+    if (elScore) elScore.textContent = String(this.score);
+    if (elMoves) elMoves.textContent = String(this.moves);
+    if (elWaterFill) elWaterFill.style.width = `${Math.max(0, Math.min(100, this.waterLevel))}%`;
+    if (elWaterText) elWaterText.textContent = `${this.waterLevel}%`;
+    if (elGravity) elGravity.textContent = this.gravityDirection;
+    if (elWarning) elWarning.textContent = this.gravityWarning;
+    if (elStatus) {
+      const statusText = this.state === GAME_STATES.PAUSED ? 'Paused' : this.playerStatus;
+      elStatus.textContent = `Status: ${statusText}`;
+    }
+    if (elObjectives) {
+      elObjectives.textContent = `Objective: Fill ${level.terraces} terraces • ${level.sluices} sluices • Par ${level.parTimeSeconds}s`;
     }
   }
 
@@ -179,6 +260,12 @@ export class Game {
       return;
     }
     this.currentLevelIndex = index;
+    this.score = 0;
+    this.moves = 0;
+    this.waterLevel = 35;
+    this.gravityDirection = '↓ Down';
+    this.gravityWarning = 'Gravity Shift in 3 actions';
+    this.playerStatus = 'Ready';
     this.setState(GAME_STATES.PLAYING);
   }
 

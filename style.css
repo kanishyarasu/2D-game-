@@ -356,3 +356,156 @@ body {
     transform: translateY(0);
   }
 }
+
+
+/* Gameplay HUD */
+.hud-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 16px;
+  pointer-events: none;
+}
+
+.hud-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+
+.hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(246, 241, 227, 0.92);
+  border: 2px solid var(--earth-brown);
+  color: var(--earth-dark);
+  box-shadow: 0 4px 12px rgba(16, 33, 18, 0.25);
+  font-size: 0.86rem;
+}
+
+.hud-label {
+  font-weight: 700;
+  color: var(--earth-brown);
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+}
+
+.hud-value {
+  font-weight: 800;
+  color: var(--paddy-dark);
+}
+
+.hud-bar-track {
+  width: 68px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(30, 95, 122, 0.2);
+  overflow: hidden;
+}
+
+.hud-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--water-blue), var(--water-light));
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 2px solid var(--earth-brown);
+  background: var(--cream-soft);
+  color: var(--earth-dark);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(16, 33, 18, 0.22);
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.hud-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.hud-btn:hover {
+  transform: translateY(-1px);
+  background: var(--cream-warm);
+}
+
+.hud-btn:active {
+  transform: translateY(1px);
+}
+
+.hud-warning-banner {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(92, 64, 51, 0.92);
+  border: 1.5px solid #f2c94c;
+  color: #fff6d6;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.hud-warning-banner svg {
+  width: 15px;
+  height: 15px;
+  color: #f2c94c;
+}
+
+.hud-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hud-status-pill,
+.hud-objectives-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: rgba(31, 63, 27, 0.88);
+  border: 1.5px solid var(--paddy-light);
+  color: var(--cream-soft);
+  font-size: 0.84rem;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.hud-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #7cb342;
+}
