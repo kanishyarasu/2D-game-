@@ -298,6 +298,17 @@ export class Game {
     if (this.state === GAME_STATES.PLAYING) {
       if (key === 'p' || key === 'escape') {
         this.setState(GAME_STATES.PAUSED);
+      } else if (key === 'tab' || key === 'arrowright' || key === 'd') {
+        event.preventDefault();
+        this.world.cycleSelectedPrism(1);
+        this.sound.playHover();
+      } else if (key === 'arrowleft' || key === 'a') {
+        event.preventDefault();
+        this.world.cycleSelectedPrism(-1);
+        this.sound.playHover();
+      } else if (key === 'r' || key === ' ' || key === 'enter') {
+        event.preventDefault();
+        this.rotateSelectedPrism();
       }
       return;
     }
@@ -329,13 +340,33 @@ export class Game {
     }
   }
 
-  onPointerDown() {
+  onPointerDown(event) {
+    if (this.state === GAME_STATES.PLAYING) {
+      const rect = this.canvasManager.canvas.getBoundingClientRect();
+      const lx = ((event.clientX - rect.left) / rect.width) * LOGICAL_WIDTH;
+      const ly = ((event.clientY - rect.top) / rect.height) * LOGICAL_HEIGHT;
+
+      if (this.world.selectPrismAt(lx, ly)) {
+        this.rotateSelectedPrism();
+      }
+      return;
+    }
+
     if (this.state === GAME_STATES.PAUSED) {
       this.setState(GAME_STATES.PLAYING);
     } else if (this.state === GAME_STATES.LEVEL_COMPLETE) {
       this.nextLevel();
     } else if (this.state === GAME_STATES.GAME_OVER) {
       this.startLevel(this.currentLevelIndex);
+    }
+  }
+
+  rotateSelectedPrism() {
+    if (this.state !== GAME_STATES.PLAYING) return;
+    if (this.world.rotateSelectedPrism()) {
+      this.moves += 1;
+      this.sound.playClick();
+      this.updateHUD();
     }
   }
 

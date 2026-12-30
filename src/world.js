@@ -68,12 +68,13 @@ export class PaddyWorld {
       { type: 'stake', x: 320, y: 413, w: 18, h: 32 },
     ];
 
-    // Prism stalks
+    // Prism stalks (angle in degrees: 0, 90, 180, 270)
     this.prismStalks = [
-      { x: 180, y: 125, h: 50 },
-      { x: 910, y: 305, h: 50 },
-      { x: 420, y: 395, h: 50 },
+      { x: 180, y: 125, h: 50, angle: 0 },
+      { x: 910, y: 305, h: 50, angle: 90 },
+      { x: 420, y: 395, h: 50, angle: 180 },
     ];
+    this.selectedPrismIndex = 0;
 
     // Periscope mechanisms
     this.periscopes = [
@@ -83,6 +84,55 @@ export class PaddyWorld {
 
     // Designated exit point
     this.exitPoint = { x: 1065, y: 493, w: 54, h: 52 };
+  }
+
+  /**
+   * Selects a prism stalk near logical coordinates (x, y).
+   * @param {number} x
+   * @param {number} y
+   * @returns {boolean} True if a prism was hit.
+   */
+  selectPrismAt(x, y) {
+    const hitRadius = 34;
+    for (let i = 0; i < this.prismStalks.length; i++) {
+      const p = this.prismStalks[i];
+      const dx = x - p.x;
+      const dy = y - (p.y + p.h * 0.45);
+      if (dx * dx + dy * dy <= hitRadius * hitRadius) {
+        this.selectedPrismIndex = i;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Cycles the selected prism stalk for keyboard navigation.
+   * @param {number} delta
+   */
+  cycleSelectedPrism(delta = 1) {
+    if (this.prismStalks.length === 0) return;
+    this.selectedPrismIndex =
+      (this.selectedPrismIndex + delta + this.prismStalks.length) % this.prismStalks.length;
+  }
+
+  /**
+   * Rotates the currently selected prism 90 degrees clockwise and updates periscopes.
+   * @returns {boolean} True if a prism was rotated.
+   */
+  rotateSelectedPrism() {
+    const prism = this.prismStalks[this.selectedPrismIndex];
+    if (!prism) return false;
+
+    prism.angle = (prism.angle + 90) % 360;
+
+    // Immediately update periscope direction based on prism orientation
+    const dir = prism.angle === 0 || prism.angle === 90 ? 1 : -1;
+    this.periscopes.forEach((peri) => {
+      peri.dir = dir;
+    });
+
+    return true;
   }
 
   /**
@@ -238,6 +288,22 @@ export class PaddyWorld {
 
   renderPrismStalks(ctx, elapsedTime) {
     this.prismStalks.forEach((p, idx) => {
+      const isSelected = idx === this.selectedPrismIndex;
+
+      // Clear selection highlight ring
+      if (isSelected) {
+        const pulse = 0.7 + Math.sin(elapsedTime * 5) * 0.3;
+        ctx.save();
+        ctx.strokeStyle = `rgba(242, 201, 76, ${pulse})`;
+        ctx.fillStyle = 'rgba(242, 201, 76, 0.16)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y + 18, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Stalk stem
       ctx.fillStyle = '#4a7c38';
       ctx.strokeStyle = '#1f3f1b';
@@ -245,19 +311,31 @@ export class PaddyWorld {
       ctx.fillRect(p.x - 4, p.y + 16, 8, p.h - 16);
       ctx.strokeRect(p.x - 4, p.y + 16, 8, p.h - 16);
 
-      // Crystal prism head
+      // Rotated crystal prism head
       const glow = 0.75 + Math.sin(elapsedTime * 3 + idx) * 0.25;
+      ctx.save();
+      ctx.translate(p.x, p.y + 12);
+      ctx.rotate((p.angle * Math.PI) / 180);
+
       ctx.fillStyle = `rgba(166, 221, 240, ${glow})`;
-      ctx.strokeStyle = '#1e5f7a';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = isSelected ? '#f2c94c' : '#1e5f7a';
+      ctx.lineWidth = isSelected ? 2.5 : 2;
       ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.lineTo(p.x + 12, p.y + 14);
-      ctx.lineTo(p.x, p.y + 24);
-      ctx.lineTo(p.x - 12, p.y + 14);
+      ctx.moveTo(0, -14);
+      ctx.lineTo(12, 0);
+      ctx.lineTo(0, 12);
+      ctx.lineTo(-12, 0);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+
+      // Orientation pointer notch
+      ctx.fillStyle = '#1e5f7a';
+      ctx.beginPath();
+      ctx.arc(0, -7, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
     });
   }
 
