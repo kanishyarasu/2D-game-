@@ -54,10 +54,10 @@ export class PaddyWorld {
       { x: 690, y: 525, w: 260, h: 20 },
     ];
 
-    // Hidden paths (revealed when prism/periscope vision aligns)
+    // Hidden paths (concealed until detected by periscope/prism vision)
     this.hiddenPaths = [
-      { x: 340, y: 295, w: 120, h: 22, revealed: false },
-      { x: 590, y: 465, w: 90, h: 22, revealed: false },
+      { x: 340, y: 295, w: 120, h: 22, revealed: false, safe: true },
+      { x: 590, y: 465, w: 90, h: 22, revealed: false, safe: false },
     ];
     this.visionBeams = [];
 
@@ -188,16 +188,43 @@ export class PaddyWorld {
 
       const endX = startX + vec.dx * closestT;
       const endY = startY + vec.dy * closestT;
-      this.visionBeams.push({ x1: startX, y1: startY, x2: endX, y2: endY, blocked });
+      let aligned = false;
 
       // Reveal any hidden path intersected by the unblocked beam
       this.hiddenPaths.forEach((h) => {
         const t = this._rayAABB(startX, startY, vec.dx, vec.dy, h.x, h.y, h.w, h.h);
         if (t !== null && t <= closestT) {
           h.revealed = true;
+          if (h.safe) aligned = true;
         }
       });
+
+      this.visionBeams.push({ x1: startX, y1: startY, x2: endX, y2: endY, blocked, aligned });
     });
+  }
+
+  /**
+   * Returns false if (x, y) is inside a blocked obstacle or an unrevealed/unsafe hidden path.
+   * @param {number} x
+   * @param {number} y
+   * @returns {boolean}
+   */
+  isPathPassable(x, y) {
+    for (const h of this.hiddenPaths) {
+      if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) {
+        if (!h.revealed || !h.safe) return false;
+      }
+    }
+    for (const o of this.obstacles) {
+      if (o.type === 'boulder') {
+        const dx = x - o.x;
+        const dy = y - o.y;
+        if (dx * dx + dy * dy <= o.r * o.r) return false;
+      } else if (x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h) {
+        return false;
+      }
+    }
+    return true;
   }
 
   _rayCircle(ox, oy, dx, dy, cx, cy, r) {
@@ -326,21 +353,37 @@ export class PaddyWorld {
   renderHiddenPaths(ctx) {
     ctx.save();
     this.hiddenPaths.forEach((h) => {
-      if (h.revealed) {
-        ctx.fillStyle = 'rgba(166, 221, 240, 0.35)';
-        ctx.strokeStyle = '#a6ddf0';
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([]);
-      } else {
-        ctx.fillStyle = 'rgba(31, 63, 27, 0.3)';
-        ctx.strokeStyle = 'rgba(166, 221, 240, 0.35)';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([6, 6]);
+      if (!h.revealed) {
+        // Concealed until detected by periscope vision
+        ctx.fillStyle = 'rgba(31, 63, 27, 0.14)';
+        ctx.strokeStyle = 'rgba(246, 241, 227, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 6]);
+        ctx.beginPath();
+        ctx.roundRect(h.x, h.y, h.w, h.h, 5);
+        ctx.fill();
+        ctx.stroke();
+        return;
       }
+
+      ctx.setLineDash([]);
+      if (h.safe) {
+        ctx.fillStyle = 'rgba(76, 175, 80, 0.38)';
+        ctx.strokeStyle = '#66bb6a';
+      } else {
+        ctx.fillStyle = 'rgba(229, 57, 53, 0.38)';
+        ctx.strokeStyle = '#ef5350';
+      }
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.roundRect(h.x, h.y, h.w, h.h, 5);
       ctx.fill();
       ctx.stroke();
+
+      ctx.fillStyle = h.safe ? '#e8f5e9' : '#ffebee';
+      ctx.font = 'bold 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(h.safe ? 'SAFE' : 'DANGER', h.x + h.w / 2, h.y + h.h / 2 + 4);
     });
     ctx.restore();
   }
@@ -348,7 +391,13 @@ export class PaddyWorld {
   renderVisionBeams(ctx) {
     ctx.save();
     this.visionBeams.forEach((b) => {
-      ctx.strokeStyle = 'rgba(166, 221, 240, 0.55)';
+      if (b.aligned) {
+        ctx.strokeStyle = 'rgba(102, 187, 106, 0.85)';
+      } else if (b.blocked) {
+        ctx.strokeStyle = 'rgba(239, 83, 80, 0.75)';
+      } else {
+        ctx.strokeStyle = 'rgba(166, 221, 240, 0.55)';
+      }
       ctx.lineWidth = 3;
       ctx.setLineDash([8, 6]);
       ctx.beginPath();
@@ -357,9 +406,9 @@ export class PaddyWorld {
       ctx.stroke();
 
       if (b.blocked) {
-        ctx.fillStyle = '#f2c94c';
+        ctx.fillStyle = '#ef5350';
         ctx.beginPath();
-        ctx.arc(b.x2, b.y2, 4, 0, Math.PI * 2);
+        ctx.arc(b.x2, b.y2, 4.5, 0, Math.PI * 2);
         ctx.fill();
       }
     });
